@@ -1,117 +1,94 @@
 <!-- mcp-name: io.github.CSOAI-ORG/music-production-ai-mcp -->
 
-# Music Production Ai MCP
+# Music Production MCP
 
-[![MEOK AI Labs](https://img.shields.io/badge/MEOK-AI%20Labs-667eea)](https://meok.ai)
-[![GSPC](https://img.shields.io/badge/GSPC-UNMEASURED-9ca3af)](https://councilof.ai/api/gspc)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![PyPI](https://img.shields.io/badge/PyPI-Install-3775a9)](https://pypi.org/project/music_production_ai_mcp/)
+Music-theory helpers exposed through Python FastMCP. Maintained by MEOK AI Labs, a trading name of CSOAI Ltd.
 
-> MEOK AI Labs MCP Server
+The five tools operate on supplied notes, beat timestamps, lyrics and track descriptions. They do not listen to audio or process an audio file.
 
-MEOK AI Labs MCP Server
+| Tool | Input and output |
+| --- | --- |
+| generate_chord_progression | Uses built-in chord patterns to return a progression and note spellings. |
+| detect_tempo | Estimates BPM from beat timestamps supplied in seconds. |
+| find_key | Compares supplied note names with built-in scales. |
+| analyze_lyrics | Applies text heuristics to supplied lyrics. |
+| mixing_recommendations | Returns preset guidance from supplied track descriptions and genre. |
 
----
+## Status and limitations
 
-## 🚀 Quick Start
+The results are heuristics and presets for review by the caller. They do not establish audio quality, professional suitability or regulatory compliance. No independent evaluation of this package is linked here. A package listing, download count or badge is not an evaluation.
 
-```bash
-# Install via pip
-pip install music_production_ai_mcp
+This package does not implement the risk-management, documentation, testing or other processes needed to substantiate an organization's EU AI Act compliance. The previous blanket compliance checklist was not supported by this implementation and has been removed.
 
-# Or install via Smithery
-npx -y @smithery/cli@latest install music-production-ai-mcp --client claude
-```
+## Installation
 
-## ✨ Features
+Python 3.10 or later is required. The source uses the MCP Python SDK v1 FastMCP API and constrains its dependency to `mcp<2`; SDK v2 migration is separate.
 
-- MCP protocol compliant
-- Easy installation
-- Well-documented API
-- Production-ready
-- Active maintenance
+**Release boundary:** the existing PyPI package does not include this source correction. A separately versioned release and installed-package verification are required before describing that published package as corrected.
 
-## 📖 Documentation
-
-- [Full Documentation](https://docs.meok.ai/music-production-ai-mcp)
-- [API Reference](https://api.meok.ai)
-- [EU AI Act Compliance Guide](https://councilof.ai/compliance)
-
-## 🛡️ Compliance
-
-This MCP server is built with **EU AI Act compliance** built-in:
-
-- ✅ Article 9 — Risk Management System
-- ✅ Article 13 — Transparency & Instructions for Use
-- ✅ Article 15 — Bias Detection & Testing
-- ✅ Article 26 — FRIA Support (where applicable)
-- ✅ Article 50 — AI Content Watermarking (where applicable)
-
-Need help getting compliant? **[Book a free 15-min diagnostic →](https://cal.com/csoai/august-audit)**
-
-## How MEOK charges
-
-MEOK has no subscriptions and no tiers. You pay per job, and only when the agreed artifact has been delivered to you. There is no public price list. See <https://meok.ai/pricing>.
-
-This repository's source is MIT-licensed and free to self-host.
-
-## 🤝 Part of the MEOK Ecosystem
-
-This server is part of the **[MEOK AI Labs](https://meok.ai)** ecosystem — 300+ MCP servers for sovereign AI governance.
-
-| Domain | Purpose |
-|--------|---------|
-| [councilof.ai](https://councilof.ai) | EU AI Act compliance marketplace |
-| [safetyof.ai](https://safetyof.ai) | AI safety & monitoring |
-| [meok.ai](https://meok.ai) | Sovereign AI platform |
-| [cobolbridge.ai](https://cobolbridge.ai) | Legacy modernization |
-
-## 📜 License
-
-MIT © [CSOAI-ORG](https://github.com/CSOAI-ORG)
-
----
-
-<p align="center">
-  <sub>Built with 💜 by <a href="https://meok.ai">MEOK AI Labs</a> · UK Companies House 16939677</sub>
-</p>
-MIT © [MEOK AI Labs](https://meok.ai)
-
-<!-- meok-moat-footer-v1 -->
----
-
-## Pairs with MEOK Governance Suite
-
-Build something that touches users? You need compliance. MEOK ships 38 governance MCPs that drop in alongside this tool — EU AI Act, DORA, NIS2, CRA, GDPR, ISO 42001, FDA SaMD, MDR, Basel, MiFID II, MiCA, COPPA, and more.
+To use this source candidate, install from a trusted checkout:
 
 ```bash
-# One-shot install of the governance pack
-npx meok-setup --pack governance
+python -m pip install .
+music_production_ai_mcp
 ```
 
-→ Full catalogue: [councilof.ai](https://councilof.ai)
-→ MEOK AI Labs: [meok.ai](https://meok.ai)
-
-## Configuration
-
-Add to your `claude_desktop_config.json` (Claude Desktop) or your MCP client config:
+The package metadata defines the executable with underscores. An MCP client that supports stdio can launch the installed executable:
 
 ```json
 {
   "mcpServers": {
     "music-production-ai-mcp": {
-      "command": "uvx",
-      "args": ["music-production-ai-mcp"]
+      "command": "music_production_ai_mcp",
+      "args": []
     }
   }
 }
 ```
 
-Or: `pip install music-production-ai-mcp` then run the `music-production-ai-mcp` command (stdio transport).
+Use the executable's absolute path when it is installed in a virtual environment that is not on the client's PATH.
+
+## Network access and data handling
+
+Remote metering is disabled by default. Supplying api_key or setting MEOK_API_KEY does not enable a network request. The calculation tools use their inputs locally.
+
+An operator can explicitly set MEOK_ENABLE_REMOTE_METERING=1. This enables an HTTPS POST containing only the access key and an empty tool label to MEOK_VERIFY_URL, which defaults to https://proofof.ai/verify. Music, lyric and track arguments are not included. The destination can observe connection metadata, such as source IP, and this repository does not establish its retention policy.
+
+The endpoint must use HTTPS without URL credentials, query or fragment. Redirects and inherited environment proxies are disabled. MEOK_VERIFY_TIMEOUT defaults to 2.5 seconds and must be greater than zero and no greater than 10. Responses are limited to 16,384 bytes. An explicit remote check that fails or returns a malformed decision refuses the calculation. Key prefixes do not grant a tier.
+
+To keep the source in local mode, leave the opt-in unset or set MEOK_ENABLE_REMOTE_METERING=0. Invalid opt-in values are refused. This metering policy is not an identity or execution-authority system.
+
+No tool writes music or lyric arguments to a local file. Per-tool call timestamps are retained in process memory. MCP clients, wrappers and hosts may keep their own logs.
+
+## Current limits and compatibility
+
+- Each tool retains its local limit of 30 calls per rolling 86,400 seconds, per server process, including remotely allowed calls.
+- A local limit raises ValueError. An opted-in remote refusal returns an error object before a calculation or local counter increment.
+- This stdio implementation does not emit X-RateLimit HTTP response headers.
+- Repeated requests consume more local counter entries, even when their musical outputs would be identical.
+- The existing Tier enum remains available for callers that import it.
+- The unused meok_attest compatibility helper now requires an explicitly set MEOK_ATTEST_KEY of at least 32 UTF-8 bytes. It returns a keyed MAC; it is not an independent signature, a correctness verdict or authority to act. This intentionally removes the shared public default key.
+
+MEOK's separately quoted service work is described at https://meok.ai/pricing. This package does not promise a paid plan or unlimited use.
+
+## Reproduce the scoped checks
+
+```bash
+python -B -m unittest discover -s tests -p 'test_privacy_contract.py' -v
+```
+
+These inherited regression cases use synthetic inputs, stubbed MCP registration and blocked socket connections. They cover local calculations and explicit network-policy paths. They are not an independent audit, live-meter test or acceptance of every published package. The source patch does not update a PyPI release or an external directory.
 
 ## Examples
 
-Once configured, ask your assistant, for example:
-- "Use `generate_chord_progression` to …"
-- "Use `detect_tempo` to …"
-- "Use `find_key` to …"
+After configuring the server, request a specific calculation:
+
+- Generate a four-bar C-major progression using the pop pattern.
+- Estimate tempo from beats at 0, 0.5, 1.0 and 1.5 seconds.
+- Compare the notes C, E, G, A and D against the built-in scales.
+
+The tools expect text and structured values. They do not analyze microphone input or open a digital audio workstation.
+
+## License
+
+The source is available under the [MIT license](LICENSE).

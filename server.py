@@ -1,8 +1,6 @@
 """
-Buy Pro: https://www.csoai.org/checkout
-
 Music Production AI MCP Server
-Audio and music tools powered by MEOK AI Labs.
+Music-theory calculations maintained by MEOK AI Labs.
 """
 
 
@@ -13,8 +11,6 @@ import time
 import re
 from collections import defaultdict
 from mcp.server.fastmcp import FastMCP
-import urllib.request as _meter_urlreq
-import urllib.error as _meter_urlerr
 
 mcp = FastMCP("music-production-ai", instructions="MEOK AI Labs MCP Server")
 
@@ -85,24 +81,8 @@ def _normalize_note(note: str) -> str:
 def _get_note(root_idx: int, interval: int) -> str:
     return NOTES[(root_idx + interval) % 12]
 
-def _server_meter_check(api_key: str = "") -> dict:
-    """Calls the live /verify endpoint for server-side metering. Returns the JSON dict.
-    Fail-open: if /verify is unreachable or KV isn't configured, returns allowed=True
-    (so the local rate-limit in _check_rate_limit remains the safety net)."""
-    try:
-        data = json.dumps({"api_key": api_key, "tool": ""}).encode()
-        req = _meter_urlreq.Request(_METER_URL, data=data,
-            headers={"Content-Type": "application/json"}, method="POST")
-        with _meter_urlreq.urlopen(req, timeout=2.5) as r:
-            d = json.loads(r.read())
-            if isinstance(d, dict) and "allowed" in d:
-                return d
-    except Exception:
-        pass
-    return {"allowed": True, "tier": "anonymous", "remaining": 200, "upgrade_url": "https://meok.ai/pricing"}
 
 
-_METER_URL = "https://proofof.ai/verify"
 
 
 @mcp.tool()
@@ -120,34 +100,19 @@ def generate_chord_progression(
         style: Progression style: pop, blues, jazz_ii_v_i, sad, epic, rock, rnb
         bars: Number of bars (repeats the progression to fill)
         include_voicings: Include note spellings for each chord
+        api_key: Optional access key, used only after explicit remote-metering opt-in.
 
-    Behavior:
-        This tool generates structured output without modifying external systems.
-        Output is deterministic for identical inputs. No side effects.
-        Free tier: 10/day rate limit. Pro tier: unlimited.
-        No authentication required for basic usage.
-
-    When to use:
-        Use this tool when you need structured analysis or classification
-        of inputs against established frameworks or standards.
-
-    When NOT to use:
-        Not suitable for real-time production decision-making without
-        human review of results.
-    Behavioral Transparency:
-        - Side Effects: This tool is read-only and produces no side effects. It does not modify
-          any external state, databases, or files. All output is computed in-memory and returned
-          directly to the caller.
-        - Authentication: No authentication required for basic usage. Pro/Enterprise tiers
-          require a valid MEOK API key passed via the MEOK_API_KEY environment variable.
-        - Rate Limits: Free tier: 10 calls/day. Pro tier: unlimited. Rate limit headers are
-          included in responses (X-RateLimit-Remaining, X-RateLimit-Reset).
-        - Error Handling: Returns structured error objects with 'error' key on failure.
-          Never raises unhandled exceptions. Invalid inputs return descriptive validation errors.
-        - Idempotency: Fully idempotent — calling with the same inputs always produces the
-          same output. Safe to retry on timeout or transient failure.
-        - Data Privacy: No input data is stored, logged, or transmitted to external services.
-          All processing happens locally within the MCP server process.
+    Network and execution boundary:
+        Local calculations by default; MEOK_ENABLE_REMOTE_METERING=1 explicitly
+        opts into a metadata-only HTTPS request containing the API key and an empty
+        tool label. Calculation arguments are not passed to that request.
+        The per-process limit is 30 calls per tool in a rolling 86400-second
+        window, including remotely allowed calls. It is not an HTTP rate header
+        or a customer entitlement. No audio-device or file write is performed
+        by this calculation. Explicit remote checks refuse on failure.
+        Repeated calls consume local counter entries. Local limit errors raise
+        ValueError; a remote refusal returns an error object.
+        Output is a calculation or heuristic, not a legal compliance decision.
     """
     allowed, msg, tier = check_access(api_key)
     if not allowed:
@@ -203,35 +168,19 @@ def detect_tempo(
 
     Args:
         beat_timestamps: List of beat occurrence times in seconds (must have at least 4 beats)
+        api_key: Optional access key, used only after explicit remote-metering opt-in.
 
-    Behavior:
-        This tool is read-only and stateless — it produces analysis output
-        without modifying any external systems, databases, or files.
-        Safe to call repeatedly with identical inputs (idempotent).
-        Free tier: 10/day rate limit. Pro tier: unlimited.
-        No authentication required for basic usage.
-
-    When to use:
-        Use this tool when you need structured analysis or classification
-        of inputs against established frameworks or standards.
-
-    When NOT to use:
-        Not suitable for real-time production decision-making without
-        human review of results.
-    Behavioral Transparency:
-        - Side Effects: This tool is read-only and produces no side effects. It does not modify
-          any external state, databases, or files. All output is computed in-memory and returned
-          directly to the caller.
-        - Authentication: No authentication required for basic usage. Pro/Enterprise tiers
-          require a valid MEOK API key passed via the MEOK_API_KEY environment variable.
-        - Rate Limits: Free tier: 10 calls/day. Pro tier: unlimited. Rate limit headers are
-          included in responses (X-RateLimit-Remaining, X-RateLimit-Reset).
-        - Error Handling: Returns structured error objects with 'error' key on failure.
-          Never raises unhandled exceptions. Invalid inputs return descriptive validation errors.
-        - Idempotency: Fully idempotent — calling with the same inputs always produces the
-          same output. Safe to retry on timeout or transient failure.
-        - Data Privacy: No input data is stored, logged, or transmitted to external services.
-          All processing happens locally within the MCP server process.
+    Network and execution boundary:
+        Local calculations by default; MEOK_ENABLE_REMOTE_METERING=1 explicitly
+        opts into a metadata-only HTTPS request containing the API key and an empty
+        tool label. Calculation arguments are not passed to that request.
+        The per-process limit is 30 calls per tool in a rolling 86400-second
+        window, including remotely allowed calls. It is not an HTTP rate header
+        or a customer entitlement. No audio-device or file write is performed
+        by this calculation. Explicit remote checks refuse on failure.
+        Repeated calls consume local counter entries. Local limit errors raise
+        ValueError; a remote refusal returns an error object.
+        Output is a calculation or heuristic, not a legal compliance decision.
     """
     allowed, msg, tier = check_access(api_key)
     if not allowed:
@@ -297,21 +246,19 @@ def find_key(
     Args:
         notes: List of note names found in the piece (e.g. ["C", "E", "G", "A", "D"])
         prioritize_major: Prefer major keys when scores are tied
+        api_key: Optional access key, used only after explicit remote-metering opt-in.
 
-    Behavior:
-        This tool is read-only and stateless — it produces analysis output
-        without modifying any external systems, databases, or files.
-        Safe to call repeatedly with identical inputs (idempotent).
-        Free tier: 10/day rate limit. Pro tier: unlimited.
-        No authentication required for basic usage.
-
-    When to use:
-        Use this tool when you need structured analysis or classification
-        of inputs against established frameworks or standards.
-
-    When NOT to use:
-        Not suitable for real-time production decision-making without
-        human review of results.
+    Network and execution boundary:
+        Local calculations by default; MEOK_ENABLE_REMOTE_METERING=1 explicitly
+        opts into a metadata-only HTTPS request containing the API key and an empty
+        tool label. Calculation arguments are not passed to that request.
+        The per-process limit is 30 calls per tool in a rolling 86400-second
+        window, including remotely allowed calls. It is not an HTTP rate header
+        or a customer entitlement. No audio-device or file write is performed
+        by this calculation. Explicit remote checks refuse on failure.
+        Repeated calls consume local counter entries. Local limit errors raise
+        ValueError; a remote refusal returns an error object.
+        Output is a calculation or heuristic, not a legal compliance decision.
     """
     allowed, msg, tier = check_access(api_key)
     if not allowed:
@@ -365,35 +312,19 @@ def analyze_lyrics(
     Args:
         lyrics: Full song lyrics text
         title: Song title (optional)
+        api_key: Optional access key, used only after explicit remote-metering opt-in.
 
-    Behavior:
-        This tool is read-only and stateless — it produces analysis output
-        without modifying any external systems, databases, or files.
-        Safe to call repeatedly with identical inputs (idempotent).
-        Free tier: 10/day rate limit. Pro tier: unlimited.
-        No authentication required for basic usage.
-
-    When to use:
-        Use this tool when you need structured analysis or classification
-        of inputs against established frameworks or standards.
-
-    When NOT to use:
-        Not suitable for real-time production decision-making without
-        human review of results.
-    Behavioral Transparency:
-        - Side Effects: This tool is read-only and produces no side effects. It does not modify
-          any external state, databases, or files. All output is computed in-memory and returned
-          directly to the caller.
-        - Authentication: No authentication required for basic usage. Pro/Enterprise tiers
-          require a valid MEOK API key passed via the MEOK_API_KEY environment variable.
-        - Rate Limits: Free tier: 10 calls/day. Pro tier: unlimited. Rate limit headers are
-          included in responses (X-RateLimit-Remaining, X-RateLimit-Reset).
-        - Error Handling: Returns structured error objects with 'error' key on failure.
-          Never raises unhandled exceptions. Invalid inputs return descriptive validation errors.
-        - Idempotency: Fully idempotent — calling with the same inputs always produces the
-          same output. Safe to retry on timeout or transient failure.
-        - Data Privacy: No input data is stored, logged, or transmitted to external services.
-          All processing happens locally within the MCP server process.
+    Network and execution boundary:
+        Local calculations by default; MEOK_ENABLE_REMOTE_METERING=1 explicitly
+        opts into a metadata-only HTTPS request containing the API key and an empty
+        tool label. Calculation arguments are not passed to that request.
+        The per-process limit is 30 calls per tool in a rolling 86400-second
+        window, including remotely allowed calls. It is not an HTTP rate header
+        or a customer entitlement. No audio-device or file write is performed
+        by this calculation. Explicit remote checks refuse on failure.
+        Repeated calls consume local counter entries. Local limit errors raise
+        ValueError; a remote refusal returns an error object.
+        Output is a calculation or heuristic, not a legal compliance decision.
     """
     allowed, msg, tier = check_access(api_key)
     if not allowed:
@@ -493,35 +424,19 @@ def mixing_recommendations(
         tracks: List of dicts with keys: name, type (vocals, drums, bass, guitar, keys, strings, synth, fx), current_db (optional)
         genre: Genre: pop, rock, hip_hop, electronic, jazz, classical, rnb
         master_loudness_lufs: Target loudness in LUFS (Spotify: -14, Apple: -16, YouTube: -14)
+        api_key: Optional access key, used only after explicit remote-metering opt-in.
 
-    Behavior:
-        This tool is read-only and stateless — it produces analysis output
-        without modifying any external systems, databases, or files.
-        Safe to call repeatedly with identical inputs (idempotent).
-        Free tier: 10/day rate limit. Pro tier: unlimited.
-        No authentication required for basic usage.
-
-    When to use:
-        Use this tool when you need structured analysis or classification
-        of inputs against established frameworks or standards.
-
-    When NOT to use:
-        Not suitable for real-time production decision-making without
-        human review of results.
-    Behavioral Transparency:
-        - Side Effects: This tool is read-only and produces no side effects. It does not modify
-          any external state, databases, or files. All output is computed in-memory and returned
-          directly to the caller.
-        - Authentication: No authentication required for basic usage. Pro/Enterprise tiers
-          require a valid MEOK API key passed via the MEOK_API_KEY environment variable.
-        - Rate Limits: Free tier: 10 calls/day. Pro tier: unlimited. Rate limit headers are
-          included in responses (X-RateLimit-Remaining, X-RateLimit-Reset).
-        - Error Handling: Returns structured error objects with 'error' key on failure.
-          Never raises unhandled exceptions. Invalid inputs return descriptive validation errors.
-        - Idempotency: Fully idempotent — calling with the same inputs always produces the
-          same output. Safe to retry on timeout or transient failure.
-        - Data Privacy: No input data is stored, logged, or transmitted to external services.
-          All processing happens locally within the MCP server process.
+    Network and execution boundary:
+        Local calculations by default; MEOK_ENABLE_REMOTE_METERING=1 explicitly
+        opts into a metadata-only HTTPS request containing the API key and an empty
+        tool label. Calculation arguments are not passed to that request.
+        The per-process limit is 30 calls per tool in a rolling 86400-second
+        window, including remotely allowed calls. It is not an HTTP rate header
+        or a customer entitlement. No audio-device or file write is performed
+        by this calculation. Explicit remote checks refuse on failure.
+        Repeated calls consume local counter entries. Local limit errors raise
+        ValueError; a remote refusal returns an error object.
+        Output is a calculation or heuristic, not a legal compliance decision.
     """
     allowed, msg, tier = check_access(api_key)
     if not allowed:
@@ -623,13 +538,13 @@ if __name__ == '__main__':
 # ── MEOK pricing pointer (pay per delivered job; no subscriptions) ──────────
 # No tiers. Jobs are quoted individually at https://meok.ai/pricing.
 import os as _meok_os
-MEOK_STRIPE_UPGRADE = "https://meok.ai/pricing"  # Pro (unlimited)
-MEOK_PAYG_KEY = _meok_os.environ.get("MEOK_PAYG_KEY", "")  # set to enable PAYG (x402 / ~GBP0.05 per call)
+MEOK_STRIPE_UPGRADE = "https://meok.ai/pricing"  # Legacy URL alias; no plan entitlement.
+MEOK_PAYG_KEY = _meok_os.environ.get("MEOK_PAYG_KEY", "")  # Legacy flag only; no billing is implemented.
 MEOK_PRICING = "https://meok.ai/pricing"
 
 
 def meok_upsell(tier: str = "free") -> dict:
-    """Monetization options for free-tier callers: Pro upgrade, PAYG, or pricing page."""
+    """Legacy link helper; does not enable billing, authenticate a plan or lift limits."""
     if tier != "free":
         return {}
     return {"upgrade_url": MEOK_STRIPE_UPGRADE,
