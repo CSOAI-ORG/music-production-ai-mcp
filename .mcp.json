@@ -35,7 +35,10 @@
         "type": "object",
         "properties": {
           "beat_timestamps": {
-            "type": "number"
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
           }
         },
         "required": [

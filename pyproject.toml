@@ -9,7 +9,7 @@ description = "Music Production Ai automation via MCP. Includes generate chord p
 license = {file = "LICENSE"}
 requires-python = ">=3.10"
 authors = [{name = "MEOK AI Labs", email = "nicholas@meok.ai"}]
-dependencies = ["mcp>=1.0.0"]
+dependencies = ["mcp>=1.0.0,<2"]
 keywords = ["mcp", "ai", "meok", "music", "production"]
 classifiers = [
     "Programming Language :: Python :: 3",

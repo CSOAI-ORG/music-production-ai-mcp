@@ -1,10 +1,9 @@
-import os
 import sys
 import unittest
+from pathlib import Path
 
-# Ensure shared auth middleware is available
-sys.path.insert(0, os.path.expanduser("~/clawd/meok-labs-engine/shared"))
-os.chdir(os.path.dirname(os.path.abspath(__file__)) + "/..")
+# Import this checkout, not an unrelated developer-specific middleware copy.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 class TestMCPImport(unittest.TestCase):
