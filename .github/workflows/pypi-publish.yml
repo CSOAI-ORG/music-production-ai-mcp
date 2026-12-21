@@ -1,0 +1,112 @@
+name: Publish reviewed music package to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: Exact reviewed version in pyproject.toml and server.json
+        required: true
+        type: string
+      source_sha:
+        description: Full reviewed commit SHA on main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pypi-music-production-ai-mcp
+  cancel-in-progress: false
+
+jobs:
+  verify-build:
+    if: github.repository == 'CSOAI-ORG/music-production-ai-mcp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      artifact-id: ${{ steps.package-upload.outputs.artifact-id }}
+    env:
+      RELEASE_VERSION: ${{ inputs.release_version }}
+      RELEASE_SOURCE_SHA: ${{ inputs.source_sha }}
+      MEOK_ENABLE_REMOTE_METERING: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Check reviewed source, version and publication boundary
+        run: >-
+          python scripts/verify_release.py
+          --version "$RELEASE_VERSION"
+          --source-sha "$RELEASE_SOURCE_SHA"
+          --require-clean --check-unpublished
+      - name: Install build and test tools
+        run: python -m pip install . pytest build twine
+      - name: Run scoped source tests
+        run: python -m pytest tests -k "not health" -q
+      - name: Build wheel and source archive
+        run: python -m build --outdir dist
+      - name: Check metadata and exact packaged source
+        run: |
+          python -m twine check --strict dist/*
+          python scripts/verify_release.py \
+            --version "$RELEASE_VERSION" \
+            --source-sha "$RELEASE_SOURCE_SHA" \
+            --require-clean --dist-dir dist \
+            --output release-checks/distributions.json
+      - name: Install the wheel in a separate environment and exercise stdio
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/music-release-smoke"
+          "$RUNNER_TEMP/music-release-smoke/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/music-release-smoke/bin/python" -I scripts/smoke_installed.py \
+            --version "$RELEASE_VERSION" \
+            --output release-checks/native-stdio.json
+      - name: Retain reviewed distributions
+        id: package-upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: music-package-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Retain validation receipts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: music-validation-${{ github.sha }}
+          path: release-checks/*
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: verify-build
+    if: github.repository == 'CSOAI-ORG/music-production-ai-mcp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Proposed binding only: verify the existing PyPI publisher and GitHub
+    # environment protection before this workflow is enabled or dispatched.
+    environment:
+      name: pypi
+      url: https://pypi.org/p/music-production-ai-mcp
+    permissions:
+      id-token: write
+      actions: read
+    steps:
+      - name: Download the exact distributions from this verified run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.verify-build.outputs.artifact-id }}
+          path: dist
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Publish using the verified project binding
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist
+          verify-metadata: true
+          skip-existing: false
+          attestations: true
+          print-hash: true

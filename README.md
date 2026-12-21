@@ -24,9 +24,9 @@ This package does not implement the risk-management, documentation, testing or o
 
 Python 3.10 or later is required. The source uses the MCP Python SDK v1 FastMCP API and constrains its dependency to `mcp<2`; SDK v2 migration is separate.
 
-**Release boundary:** the existing PyPI package does not include this source correction. A separately versioned release and installed-package verification are required before describing that published package as corrected.
+**Version boundary:** the policy below applies to version 1.0.10. Version 1.0.9 and earlier do not include these corrections. Check the installed version before relying on the documented behavior; a source checkout or release candidate does not by itself establish that an index has published that version.
 
-To use this source candidate, install from a trusted checkout:
+To use the source, install from a trusted checkout:
 
 ```bash
 python -m pip install .
@@ -77,7 +77,7 @@ MEOK's separately quoted service work is described at https://meok.ai/pricing. T
 python -B -m unittest discover -s tests -p 'test_privacy_contract.py' -v
 ```
 
-These inherited regression cases use synthetic inputs, stubbed MCP registration and blocked socket connections. They cover local calculations and explicit network-policy paths. They are not an independent audit, live-meter test or acceptance of every published package. The source patch does not update a PyPI release or an external directory.
+These inherited regression cases use synthetic inputs, stubbed MCP registration and blocked socket connections. They cover local calculations and explicit network-policy paths. They are not an independent audit, live-meter test or acceptance of every published package. A source change does not update an external directory, and published package metadata must be checked separately.
 
 ## Examples
 

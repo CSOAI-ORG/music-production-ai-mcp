@@ -1,0 +1,39 @@
+{
+  "assignments": {
+    "CHORD_FORMULAS": "8dc7b1c8156b2e2f21af0fb0b429ae79675fd896143ae7f24a4b4ddfe460809f",
+    "ENHARMONIC": "f35cc3839f81c22c12ff393770813f74418bfb5e979f7fb7c882c33b42128ee3",
+    "FREE_TIER_LIMIT": "14e182932528b6c448913ce34d285784536ff26e86b383ecd370e4ef72396206",
+    "MEOK_PAYG_KEY": "c3dce09dec4ceb1a6a639b666ae4f79b9777748f7e24603ebfe755e70616d214",
+    "MEOK_PRICING": "7d299f80dee8fb9ae0843d4df7b174d71fe21952eb540b86cb380b25044b02cd",
+    "NOTES": "c15eae0e8e8c4a29ff2717a74925fdc21c8515c1e5d84768aa77f0460ff29e93",
+    "NOTE_TO_IDX": "4583a80da622d345931049b25338d150e78d5214da36bd62a5897859868bb7b4",
+    "PROGRESSIONS": "29601f2490a3ce2357cc84e5e0cb6d24bbd4937e06defb131debeda126dd76b2",
+    "ROMAN_TO_DEGREE": "a707942b3f32965a0923193853db7aabde716e87512b50af70f897c72ee80a31",
+    "SCALE_INTERVALS": "63269354d8b153cba6c39d215b54e502f53f0761088344f07b11494637c66f68",
+    "WINDOW": "0d6ea860e20b331ad94259cc7d550181449b59c0e37d39b051cde2175368d2e3",
+    "_call_counts": "0f728db4a5715770cbec6b5465b7fcc966c761d3f3454eb10c94904b1654ff84",
+    "mcp": "09ef66c18216c5c71f532d4224d0295517b90a4dce35d17f6b2b9461d72bc5a0"
+  },
+  "excluded": {
+    "MEOK_STRIPE_UPGRADE": "Legacy checkout URL was intentionally replaced by the service-pricing URL.",
+    "_METER_URL": "Only used by the removed duplicate helper.",
+    "_server_meter_check": "Unused duplicate metering function removed in PR3."
+  },
+  "functions": {
+    "_check_rate_limit": "555895d4737f5e725c9361e14b23c618090ffb696af940dd838ef085b96ae551",
+    "_get_note": "0b0fba00b293102219100646d9ea75799a55801a391c32018a547604e580ea8a",
+    "_normalize_note": "7fa5810a4f6fe2807faebe0c31a0429832e861b7c88ea2b15b737a9a56b7631a",
+    "analyze_lyrics": "d8b9036b3c0dfcebce89a37b04ceefbe8d0fceb3f31d653d1a68829209ba0266",
+    "detect_tempo": "7ea18d18588357f0685f638799a6ffea4f5ce42c9f3f649e92a71a324440e007",
+    "find_key": "87720d161007a11f7602cde6bb5ea28de83bd374db2827773d3f9250208a3d7a",
+    "generate_chord_progression": "34dd63553a062415c3a7316e94eddd761af371641f5547d46dcb8fb8ae2f5779",
+    "main": "ad154fbcf80b62b7643c4d95f901b68dd179e2879858e8e9ddc95109187df3f1",
+    "meok_upsell": "9b4e18709f2e5e7304c5dbc2f1d5f39d5ede9b5cef163494277d78459e54edb8",
+    "mixing_recommendations": "1bf6d9281f6f282bcbd4845452d8849634161e50c2ec0a3eb13da04d6b3ad412"
+  },
+  "method": "Python 3.11 ast.dump without location attributes; function docstrings excluded.",
+  "package": "music-production-ai-mcp",
+  "server_sha256": "8859538550421be868d8d72f67bd54ec8740bf74a88dad3a2c9d6f00e89107e4",
+  "source_archive_sha256": "74a97f246937372fdbe41182d6e04160cb079cd0c60490f7e5935d0f35e48090",
+  "version": "1.0.9"
+}
