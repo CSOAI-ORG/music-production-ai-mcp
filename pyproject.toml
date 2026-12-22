@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 [project]
 name = "music-production-ai-mcp"
-version = "1.0.10"
+version = "1.0.11"
 readme = "README.md"
 description = "Music Production Ai automation via MCP. Includes generate chord progression, detect tempo, find key. By MEOK AI Labs."
 license = {file = "LICENSE"}
@@ -25,6 +25,7 @@ packages = ["."]
 only-include = ["server.py", "auth_middleware.py"]
 
 [project.scripts]
+music-production-ai-mcp = "server:main"
 music_production_ai_mcp = "server:main"
 
 [tool.pytest.ini_options]
