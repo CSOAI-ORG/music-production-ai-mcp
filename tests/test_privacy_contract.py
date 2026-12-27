@@ -47,7 +47,7 @@ class OfflinePolicy(unittest.TestCase):
         self.reply = Reply()
         self.error = None
         spec = importlib.util.spec_from_file_location(
-            "auth_middleware", ROOT / "auth_middleware.py"
+            "auth_middleware", ROOT / "music_production_ai_mcp" / "auth_middleware.py"
         )
         self.auth = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.auth)
@@ -243,11 +243,11 @@ class OfflinePolicy(unittest.TestCase):
         f.FastMCP = FastMCP
         p = patch.dict(
             sys.modules,
-            {"mcp": m, "mcp.server": s, "mcp.server.fastmcp": f, "auth_middleware": self.auth},
+            {"mcp": m, "mcp.server": s, "mcp.server.fastmcp": f, "music_production_ai_mcp.auth_middleware": self.auth},
         )
         p.start()
         self.addCleanup(p.stop)
-        spec = importlib.util.spec_from_file_location("owned_legacy_server", ROOT / "server.py")
+        spec = importlib.util.spec_from_file_location("music_production_ai_mcp.owned_legacy_server", ROOT / "music_production_ai_mcp" / "server.py")
         server = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(server)
         return server
@@ -322,7 +322,7 @@ class OfflinePolicy(unittest.TestCase):
         project = (ROOT / "pyproject.toml").read_text()
         import re
 
-        entry = re.search(r'(?m)^([\w-]+)\s*=\s*"server:main"', project).group(1)
+        entry = re.search(r'(?m)^([\w-]+)\s*=\s*"music_production_ai_mcp\.server:main"', project).group(1)
         self.assertIn(entry, readme)
         self.assertNotIn("[![MCP Scorecard:", readme)
         self.assertNotIn("compliance** built-in", readme)
