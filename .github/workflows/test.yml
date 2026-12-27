@@ -25,7 +25,7 @@ jobs:
         run: python -m pip install . pytest
 
       - name: Syntax check
-        run: python -c "import py_compile; py_compile.compile('server.py', doraise=True)"
+        run: python -c "import py_compile; py_compile.compile('music_production_ai_mcp/server.py', doraise=True)"
 
       - name: Run tests
         run: python -m pytest tests/ -v --tb=short
